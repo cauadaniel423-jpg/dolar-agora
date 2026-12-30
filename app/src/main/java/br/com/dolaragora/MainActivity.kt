@@ -171,7 +171,7 @@ class MainActivity : Activity() {
                 val body = release.optString("body", "")
                 val remoteCode = Regex("(?i)versionCode\\s*[:=]\\s*(\\d+)").find(body)?.groupValues?.get(1)?.toIntOrNull()
                 val downloadUrl = release.optString("html_url", "https://github.com/cauadaniel423-jpg/dolar-agora/releases/latest")
-                val installedCode = if (Build.VERSION.SDK_INT >= 28) packageManager.getPackageInfo(packageName, 0).longVersionCode.toInt() else @Suppress("DEPRECATION") packageManager.getPackageInfo(packageName, 0).versionCode
+                @Suppress("DEPRECATION")\n                val installedCode = packageManager.getPackageInfo(packageName, 0).versionCode
                 if (remoteCode != null && remoteCode > installedCode) {
                     handler.post {
                         if (!isFinishing && !isDestroyed) {
