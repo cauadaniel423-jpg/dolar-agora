@@ -28,6 +28,8 @@ class MainActivity : Activity() {
     private val prefs by lazy { getSharedPreferences("portfolio", MODE_PRIVATE) }
     private lateinit var quantityInput: EditText
     private lateinit var investedInput: EditText
+    private lateinit var lowerAlertInput: EditText
+    private lateinit var upperAlertInput: EditText
     private lateinit var valueText: TextView
     private lateinit var quoteText: TextView
     private lateinit var resultText: TextView
@@ -80,6 +82,37 @@ class MainActivity : Activity() {
                 }
             }
         }
+        val alertSection = TextView(this).apply {
+            text = "Alertas de cotação"
+            textSize = 21f
+            setPadding(0, 24, 0, 10)
+        }
+        lowerAlertInput = field("Avisar quando cair até (R$)", prefs.getString("lower_alert", "") ?: "")
+        upperAlertInput = field("Avisar quando subir até (R$)", prefs.getString("upper_alert", "") ?: "")
+        val saveAlerts = Button(this).apply {
+            text = "Salvar alertas"
+            setOnClickListener {
+                val lowerRaw = lowerAlertInput.text.toString().trim()
+                val upperRaw = upperAlertInput.text.toString().trim()
+                val lower = if (lowerRaw.isEmpty()) null else number(lowerRaw)
+                val upper = if (upperRaw.isEmpty()) null else number(upperRaw)
+                if ((lowerRaw.isNotEmpty() && (lower == null || lower <= 0)) ||
+                    (upperRaw.isNotEmpty() && (upper == null || upper <= 0)) ||
+                    (lower != null && upper != null && lower >= upper)) {
+                    statusText.text = "Informe limites válidos. O limite de queda deve ser menor que o de alta."
+                } else {
+                    prefs.edit().putString("lower_alert", lower?.toString() ?: "")
+                        .putString("upper_alert", upper?.toString() ?: "")
+                        .remove("lower_alert_armed").remove("upper_alert_armed").apply()
+                    statusText.text = "Alertas salvos. Deixe a cotação ativada para monitorar."
+                }
+            }
+        }
+        val alertHelp = TextView(this).apply {
+            text = "Preencha um ou os dois limites. Deixe vazio para desativar aquele alerta. Os avisos são enviados quando a cotação cruza o valor escolhido."
+            textSize = 13f
+            setPadding(0, 4, 0, 10)
+        }
         quoteText = TextView(this).apply { textSize = 16f; setPadding(0, 14, 0, 8); text = "Cotação atual: buscando..." }
         valueText = TextView(this).apply { textSize = 25f; setPadding(0, 8, 0, 8); text = "Valor estimado: --" }
         resultText = TextView(this).apply { textSize = 17f; setPadding(0, 4, 0, 8); text = "Resultado: --" }
@@ -106,6 +139,11 @@ class MainActivity : Activity() {
             addView(quantityInput, matchWidth())
             addView(investedInput, matchWidth())
             addView(save, matchWidth())
+            addView(alertSection)
+            addView(lowerAlertInput, matchWidth())
+            addView(upperAlertInput, matchWidth())
+            addView(saveAlerts, matchWidth())
+            addView(alertHelp)
             addView(quoteText)
             addView(valueText)
             addView(resultText)
