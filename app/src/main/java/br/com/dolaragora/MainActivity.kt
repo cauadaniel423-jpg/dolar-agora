@@ -168,11 +168,17 @@ class MainActivity : Activity() {
                 connection.setRequestProperty("Accept", "application/vnd.github+json")
                 connection.setRequestProperty("User-Agent", "DolarAgora-Android")
                 val release = JSONObject(connection.getInputStream().bufferedReader().use { it.readText() })
-                val remoteCode = release.optString("tag_name", "").removePrefix("v").substringBefore(".").toIntOrNull()
+                val remoteVersion = release.optString("tag_name", "").removePrefix("v")
                 val downloadUrl = release.optString("html_url", "https://github.com/cauadaniel423-jpg/dolar-agora/releases/latest")
                 @Suppress("DEPRECATION")
-                val installedCode = packageManager.getPackageInfo(packageName, 0).versionCode
-                if (remoteCode != null && remoteCode > installedCode) {
+                val installedVersion = packageManager.getPackageInfo(packageName, 0).versionName ?: "0"
+                val remoteParts = remoteVersion.split(".").mapNotNull { it.toIntOrNull() }
+                val installedParts = installedVersion.split(".").mapNotNull { it.toIntOrNull() }
+                val isNewer = (0 until maxOf(remoteParts.size, installedParts.size)).firstNotNullOfOrNull { i ->
+                    val comparison = (remoteParts.getOrElse(i) { 0 }).compareTo(installedParts.getOrElse(i) { 0 })
+                    if (comparison == 0) null else comparison > 0
+                } ?: false
+                if (remoteParts.isNotEmpty() && isNewer) {
                     handler.post {
                         if (!isFinishing && !isDestroyed) {
                             AlertDialog.Builder(this)
