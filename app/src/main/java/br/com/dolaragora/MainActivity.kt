@@ -2,6 +2,8 @@ package br.com.dolaragora
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
+import android.net.Uri
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -156,6 +158,38 @@ class MainActivity : Activity() {
         setContentView(ScrollView(this).apply { addView(content) })
         updatePortfolio()
         handler.post(refreshTask)
+        checkForUpdate()
+    }
+
+    private fun checkForUpdate() {
+        executor.execute {
+            try {
+                val connection = URL("https://api.github.com/repos/cauadaniel423-jpg/dolar-agora/releases/latest").openConnection()
+                connection.setRequestProperty("Accept", "application/vnd.github+json")
+                connection.setRequestProperty("User-Agent", "DolarAgora-Android")
+                val release = JSONObject(connection.getInputStream().bufferedReader().use { it.readText() })
+                val body = release.optString("body", "")
+                val remoteCode = Regex("(?i)versionCode\\s*[:=]\\s*(\\d+)").find(body)?.groupValues?.get(1)?.toIntOrNull()
+                val downloadUrl = release.optString("html_url", "https://github.com/cauadaniel423-jpg/dolar-agora/releases/latest")
+                val installedCode = if (Build.VERSION.SDK_INT >= 28) packageManager.getPackageInfo(packageName, 0).longVersionCode.toInt() else @Suppress("DEPRECATION") packageManager.getPackageInfo(packageName, 0).versionCode
+                if (remoteCode != null && remoteCode > installedCode) {
+                    handler.post {
+                        if (!isFinishing && !isDestroyed) {
+                            AlertDialog.Builder(this)
+                                .setTitle("Nova versão disponível")
+                                .setMessage("Uma atualização do Dólar Agora está disponível. Deseja abrir a página para atualizar?")
+                                .setNegativeButton("Depois", null)
+                                .setPositiveButton("Atualizar agora") { _, _ ->
+                                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(downloadUrl)))
+                                }
+                                .show()
+                        }
+                    }
+                }
+            } catch (_: Exception) {
+                // Sem release publicado ou sem conexão: não interrompe o uso do aplicativo.
+            }
+        }
     }
 
     private fun field(hintText: String, value: String) = EditText(this).apply {
