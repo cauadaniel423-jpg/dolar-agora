@@ -168,10 +168,10 @@ class MainActivity : Activity() {
                 connection.setRequestProperty("Accept", "application/vnd.github+json")
                 connection.setRequestProperty("User-Agent", "DolarAgora-Android")
                 val release = JSONObject(connection.getInputStream().bufferedReader().use { it.readText() })
-                val body = release.optString("body", "")
-                val remoteCode = Regex("(?i)versionCode\\s*[:=]\\s*(\\d+)").find(body)?.groupValues?.get(1)?.toIntOrNull()
+                val remoteCode = release.optString("tag_name", "").removePrefix("v").substringBefore(".").toIntOrNull()
                 val downloadUrl = release.optString("html_url", "https://github.com/cauadaniel423-jpg/dolar-agora/releases/latest")
-                @Suppress("DEPRECATION")\n                val installedCode = packageManager.getPackageInfo(packageName, 0).versionCode
+                @Suppress("DEPRECATION")
+                val installedCode = packageManager.getPackageInfo(packageName, 0).versionCode
                 if (remoteCode != null && remoteCode > installedCode) {
                     handler.post {
                         if (!isFinishing && !isDestroyed) {
